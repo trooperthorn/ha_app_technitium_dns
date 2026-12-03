@@ -234,6 +234,52 @@ a real install running to find and add whatever it's missing, rather than
 broadening `file,` or capability grants speculatively. See docs/operations.md
 for the full procedure this was meant to have gone through first.
 
+## Supervisor 2026.12 reduced default capabilities
+
+Supervisor 2026.12 stops granting `NET_RAW`, `MKNOD`, `AUDIT_WRITE` and
+`SETFCAP` to app containers on new installations unless the app lists them
+in `privileged`, and applies that to all installations no later than
+Supervisor 2027.05 (developer blog, "Apps will lose four default Linux
+capabilities", 2026-11-06). This app requests none of them and
+`config.yaml` is unchanged. The decision is recorded in decisions.md.
+
+The change has no effect on this app's processes, because the AppArmor
+profile above already withholds all four. An AppArmor allow rule cannot
+grant a capability outside the container's bounding set, and a capability
+the profile does not allow is already refused today:
+
+| Capability | Result | Evidence |
+| --- | --- | --- |
+| `NET_RAW` | Not needed | `technitium_dns/apparmor.txt` has `deny capability net_raw,` and allows only `inet`/`inet6` stream and dgram sockets. |
+| `MKNOD` | Not needed | Not allowed by the profile; no `mknod` in the Dockerfile or `run.sh`. |
+| `AUDIT_WRITE` | Not needed | Not allowed by the profile; `run.sh` starts no `sshd` and no PAM login. |
+| `SETFCAP` | Not needed | Not allowed by the profile; the Dockerfile installs `curl jq nginx-light logrotate` and runs no `setcap`. |
+
+Technitium's built-in DHCP server, the one feature that could want raw
+sockets, is not used: leases come from the UniFi gateway (operations.md),
+and `config.yaml` maps no DHCP port.
+
+The multicast plugin deprecation (developer blog, "The multicast plugin is
+being deprecated", 2026-11-17) does not apply either. This app neither
+browses nor announces over mDNS or SSDP, and `.local` resolution inside the
+container goes through the DNS plugin, which the post leaves unchanged.
+
+Not verified: file capabilities on binaries inside the upstream
+`technitium/dns-server` image. A binary carrying `cap_net_raw+ep` fails to
+execute once `NET_RAW` is outside the bounding set. No Dockerfile step sets
+one, but the image itself was not inspected. The device test settles it
+and has not been run:
+
+1. On the Home Assistant host (Supervisor 2026.09.3 or newer, `ha` CLI
+   5.1.0 or newer), turn on both flags and confirm with `ha supervisor info`:
+   `ha supervisor options --feature-flag app_drop_net_raw=true --feature-flag app_reduced_capabilities=true`
+2. Restart the app so the container is recreated.
+3. In the container, `grep CapBnd /proc/1/status`: bits 13 (`NET_RAW`),
+   27 (`MKNOD`), 29 (`AUDIT_WRITE`) and 31 (`SETFCAP`) must be clear.
+4. Resolve a name through the app over UDP and TCP, open the Ingress
+   console, and check the app log for `Operation not permitted`.
+5. To go back, set both flags to `false` and restart the app.
+
 ## Container user: unverified / not changed
 
 Whether the upstream `technitium/dns-server` image drops root privileges was
