@@ -1,31 +1,38 @@
 # Security
 
-## Security rating (apps-cards-hacs.md section 1.10 math)
+## Security rating
 
-Base rating: 5 (of 6).
+The rules are the ones on the developer site's security rating page
+(https://contributors.home-assistant.io/apps/reference/security-rating/,
+read 2026-12-03): the rating starts at 5 and is clamped to 1 to 8.
 
 | Setting | Effect | This app |
 | --- | --- | --- |
-| `ingress: true` | +2 | Set. |
-| `auth_api` | +1 (overridden by ingress) | Not set. |
-| custom `apparmor.txt` | +1 | Shipped (`technitium_dns/apparmor.txt`); see "AppArmor profile" below. |
+| custom `apparmor.txt` loaded | +1 | Shipped (`technitium_dns/apparmor.txt`); see "AppArmor profile" below. |
 | `apparmor: false` | -1 | Not set. |
-| `privileged:` capabilities, `kernel_modules` | -1 | Not set. |
+| `ingress: true` | +2 | Set. |
+| no ingress, no host network, no mapped host port | +2 (only if ingress did not apply) | Not counted; ingress already applies. |
+| `auth_api: true` without ingress | +1 (only if neither bonus above applied) | Not set. |
+| any of `BPF`, `CHECKPOINT_RESTORE`, `DAC_READ_SEARCH`, `NET_ADMIN`, `NET_RAW`, `PERFMON`, `SYS_ADMIN`, `SYS_MODULE`, `SYS_PTRACE`, `SYS_RAWIO` in `privileged`, or `kernel_modules: true` | -1, once | Not set. |
 | `hassio_role: manager` | -1 | Not set (`default`). |
-| `host_network: true` | -1 | Not set. See "Why not host_network" below. |
 | `hassio_role: admin` | -2 | Not set. |
+| `host_network: true` | -1 | Not set. See "Why not host_network" below. |
 | `host_pid: true` | -2 | Not set. |
-| `full_access: true` | rating forced to 1 | Not set. |
-| `docker_api: true` | rating forced to 1 | Not set. |
+| `host_uts: true` with `SYS_ADMIN` in `privileged` | -1 | Not set. |
+| `full_access: true` or `docker_api: true` | rating is 1 | Not set. |
 
-Net: 5 (base) + 2 (`ingress: true`) = 7, clamped to the documented 1-6 scale's
-maximum, so this app's declared rating is 6 out of 6 -- the ceiling. Ingress
-is the only modifier this app trips.
+Net: 5 (base) + 1 (custom AppArmor profile) + 2 (`ingress: true`) = 8 of 8,
+the ceiling. The AppArmor bonus applies once the Supervisor has loaded the
+profile at install time.
 
-`ports:` mappings are not in that table at all, including the `5382/tcp`
-monitoring listener added on 2026-10-10: the rating scores privileges
-granted to the container, not which container ports an operator publishes.
-The rating therefore stays 6 whether or not 5382 is mapped. That is a
+Earlier versions of this file gave 6 of 6, from an outdated 1 to 6 scale
+that also hid the AppArmor bonus in the clamp. The app's settings did not
+change, only the scale used to describe them.
+
+`ports:` mappings enter the table only through the "no mapped host port"
+bonus, which ingress already supersedes, so they move nothing here. That
+includes the `5382/tcp` monitoring listener added on 2026-10-10.
+The rating therefore stays 8 whether or not 5382 is mapped. That is a
 statement about the Supervisor's scoring, not about exposure; the actual LAN
 exposure once that port is mapped is stated in "Read-only monitoring API
 listener (port 5382, off by default)" below.
