@@ -1,31 +1,38 @@
 # Security
 
-## Security rating (apps-cards-hacs.md section 1.10 math)
+## Security rating
 
-Base rating: 5 (of 6).
+The rules are the ones on the developer site's security rating page
+(https://contributors.home-assistant.io/apps/reference/security-rating/,
+read 2026-12-03): the rating starts at 5 and is clamped to 1 to 8.
 
 | Setting | Effect | This app |
 | --- | --- | --- |
-| `ingress: true` | +2 | Set. |
-| `auth_api` | +1 (overridden by ingress) | Not set. |
-| custom `apparmor.txt` | +1 | Shipped (`technitium_dns/apparmor.txt`); see "AppArmor profile" below. |
+| custom `apparmor.txt` loaded | +1 | Shipped (`technitium_dns/apparmor.txt`); see "AppArmor profile" below. |
 | `apparmor: false` | -1 | Not set. |
-| `privileged:` capabilities, `kernel_modules` | -1 | Not set. |
+| `ingress: true` | +2 | Set. |
+| no ingress, no host network, no mapped host port | +2 (only if ingress did not apply) | Not counted; ingress already applies. |
+| `auth_api: true` without ingress | +1 (only if neither bonus above applied) | Not set. |
+| any of `BPF`, `CHECKPOINT_RESTORE`, `DAC_READ_SEARCH`, `NET_ADMIN`, `NET_RAW`, `PERFMON`, `SYS_ADMIN`, `SYS_MODULE`, `SYS_PTRACE`, `SYS_RAWIO` in `privileged`, or `kernel_modules: true` | -1, once | Not set. |
 | `hassio_role: manager` | -1 | Not set (`default`). |
-| `host_network: true` | -1 | Not set. See "Why not host_network" below. |
 | `hassio_role: admin` | -2 | Not set. |
+| `host_network: true` | -1 | Not set. See "Why not host_network" below. |
 | `host_pid: true` | -2 | Not set. |
-| `full_access: true` | rating forced to 1 | Not set. |
-| `docker_api: true` | rating forced to 1 | Not set. |
+| `host_uts: true` with `SYS_ADMIN` in `privileged` | -1 | Not set. |
+| `full_access: true` or `docker_api: true` | rating is 1 | Not set. |
 
-Net: 5 (base) + 2 (`ingress: true`) = 7, clamped to the documented 1-6 scale's
-maximum, so this app's declared rating is 6 out of 6 -- the ceiling. Ingress
-is the only modifier this app trips.
+Net: 5 (base) + 1 (custom AppArmor profile) + 2 (`ingress: true`) = 8 of 8,
+the ceiling. The AppArmor bonus applies once the Supervisor has loaded the
+profile at install time.
 
-`ports:` mappings are not in that table at all, including the `5382/tcp`
-monitoring listener added on 2026-10-10: the rating scores privileges
-granted to the container, not which container ports an operator publishes.
-The rating therefore stays 6 whether or not 5382 is mapped. That is a
+Earlier versions of this file gave 6 of 6, from an outdated 1 to 6 scale
+that also hid the AppArmor bonus in the clamp. The app's settings did not
+change, only the scale used to describe them.
+
+`ports:` mappings enter the table only through the "no mapped host port"
+bonus, which ingress already supersedes, so they move nothing here. That
+includes the `5382/tcp` monitoring listener added on 2026-10-10.
+The rating therefore stays 8 whether or not 5382 is mapped. That is a
 statement about the Supervisor's scoring, not about exposure; the actual LAN
 exposure once that port is mapped is stated in "Read-only monitoring API
 listener (port 5382, off by default)" below.
@@ -233,6 +240,52 @@ flag in `apparmor.txt`, redeploy, and use the same `journalctl` command with
 a real install running to find and add whatever it's missing, rather than
 broadening `file,` or capability grants speculatively. See docs/operations.md
 for the full procedure this was meant to have gone through first.
+
+## Supervisor 2026.12 reduced default capabilities
+
+Supervisor 2026.12 stops granting `NET_RAW`, `MKNOD`, `AUDIT_WRITE` and
+`SETFCAP` to app containers on new installations unless the app lists them
+in `privileged`, and applies that to all installations no later than
+Supervisor 2027.05 (developer blog, "Apps will lose four default Linux
+capabilities", 2026-11-06). This app requests none of them and
+`config.yaml` is unchanged. The decision is recorded in decisions.md.
+
+The change has no effect on this app's processes, because the AppArmor
+profile above already withholds all four. An AppArmor allow rule cannot
+grant a capability outside the container's bounding set, and a capability
+the profile does not allow is already refused today:
+
+| Capability | Result | Evidence |
+| --- | --- | --- |
+| `NET_RAW` | Not needed | `technitium_dns/apparmor.txt` has `deny capability net_raw,` and allows only `inet`/`inet6` stream and dgram sockets. |
+| `MKNOD` | Not needed | Not allowed by the profile; no `mknod` in the Dockerfile or `run.sh`. |
+| `AUDIT_WRITE` | Not needed | Not allowed by the profile; `run.sh` starts no `sshd` and no PAM login. |
+| `SETFCAP` | Not needed | Not allowed by the profile; the Dockerfile installs `curl jq nginx-light logrotate` and runs no `setcap`. |
+
+Technitium's built-in DHCP server, the one feature that could want raw
+sockets, is not used: leases come from the UniFi gateway (operations.md),
+and `config.yaml` maps no DHCP port.
+
+The multicast plugin deprecation (developer blog, "The multicast plugin is
+being deprecated", 2026-11-17) does not apply either. This app neither
+browses nor announces over mDNS or SSDP, and `.local` resolution inside the
+container goes through the DNS plugin, which the post leaves unchanged.
+
+Not verified: file capabilities on binaries inside the upstream
+`technitium/dns-server` image. A binary carrying `cap_net_raw+ep` fails to
+execute once `NET_RAW` is outside the bounding set. No Dockerfile step sets
+one, but the image itself was not inspected. The device test settles it
+and has not been run:
+
+1. On the Home Assistant host (Supervisor 2026.09.3 or newer, `ha` CLI
+   5.1.0 or newer), turn on both flags and confirm with `ha supervisor info`:
+   `ha supervisor options --feature-flag app_drop_net_raw=true --feature-flag app_reduced_capabilities=true`
+2. Restart the app so the container is recreated.
+3. In the container, `grep CapBnd /proc/1/status`: bits 13 (`NET_RAW`),
+   27 (`MKNOD`), 29 (`AUDIT_WRITE`) and 31 (`SETFCAP`) must be clear.
+4. Resolve a name through the app over UDP and TCP, open the Ingress
+   console, and check the app log for `Operation not permitted`.
+5. To go back, set both flags to `false` and restart the app.
 
 ## Container user: unverified / not changed
 

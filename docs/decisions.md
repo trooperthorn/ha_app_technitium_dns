@@ -646,3 +646,24 @@ in this session, because no live Home Assistant host was available: that
 the AppArmor profile is quiet with the new listener under Supervisor, and
 Observe polling the mapped port end to end. The first live install is where
 those are checked; `docs/operations.md` gives the exact curl calls.
+
+## No capability added for the Supervisor 2026.12 reduced default set (2026-12-03)
+
+Supervisor 2026.12 removes `NET_RAW`, `MKNOD`, `AUDIT_WRITE` and `SETFCAP`
+from the default capability set of app containers on new installations, and
+on all installations no later than Supervisor 2027.05 (developer blog, "Apps
+will lose four default Linux capabilities", 2026-11-06). An app that needs
+one has to list it in `privileged`.
+
+`config.yaml` adds nothing. The AppArmor profile already denies `net_raw`
+and does not allow the other three, so the running app cannot use any of
+them today and loses nothing when they leave the bounding set. Requesting
+one would also cost a rating point for `NET_RAW` and widen what a
+compromised DNS server could do on the network. The evidence and the
+device test, which has not been run, are in security.md under "Supervisor
+2026.12 reduced default capabilities". The multicast plugin deprecation
+(developer blog, 2026-11-17) does not apply: the app does no mDNS or SSDP.
+
+Revisit if the device test logs `Operation not permitted` from a call that
+is confirmed to need one of the four, or if Technitium's DHCP server is
+ever turned on in this app.
