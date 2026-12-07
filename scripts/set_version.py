@@ -60,6 +60,22 @@ def _replace_one(text: str, pattern: str, replacement: str, label: str) -> str:
     return updated
 
 
+CHANGELOG = Path("technitium_dns/CHANGELOG.md")
+UNRELEASED = "## Unreleased\n"
+
+
+def promote_unreleased(text: str, version: str) -> str:
+    """Rename the '## Unreleased' heading to the release version.
+
+    Supervisor shows CHANGELOG.md in the update dialog, so a bump that leaves
+    the notes under 'Unreleased' ships a release with no notes of its own.
+    No-op when the heading is absent or the version already has a section.
+    """
+    if UNRELEASED not in text or f"## {version}\n" in text:
+        return text
+    return text.replace(UNRELEASED, f"## {version}\n", 1)
+
+
 def set_version(config: ReleaseConfig, version: str) -> None:
     parse_calver(version)
     rendered: dict[Path, str] = {}
@@ -74,6 +90,9 @@ def set_version(config: ReleaseConfig, version: str) -> None:
             rendered[path] = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
         else:
             rendered[path] = _replace_one(text, f.pattern or "", (f.template or "").format(version=version), f.path)
+    changelog = config.repository / CHANGELOG
+    if changelog.exists():
+        rendered[changelog] = promote_unreleased(changelog.read_text(encoding="utf-8"), version)
     for path, text in rendered.items():
         path.write_text(text, encoding="utf-8", newline="\n")
     if validate_versions(config) != version:

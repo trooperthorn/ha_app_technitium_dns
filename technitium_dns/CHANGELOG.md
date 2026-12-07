@@ -1,11 +1,13 @@
 # Changelog
 
-## Unreleased
-
-- Technitium DNS Server 15.6.1 -> 15.6.2
-- Review the runtime-overlay rationale comments in the Dockerfile ("Runtime overlay to clear High CVEs"): confirm whether technitium/dns-server:15.6.2 still bundles a vulnerable .NET runtime, and whether the overlay's own pinned aspnet patch version is still the newest available.
-- Technitium DNS Server 15.6.0 -> 15.6.1
-- Review the runtime-overlay rationale comments in the Dockerfile ("Runtime overlay to clear High CVEs"): confirm whether technitium/dns-server:15.6.1 still bundles a vulnerable .NET runtime, and whether the overlay's own pinned aspnet patch version is still the newest available.
+## 2026.11.22.1
+- Technitium DNS Server 15.6.0 -> 15.6.2 (via 15.6.1), pinned by digest.
+- .NET runtime overlay moved to `dotnet/aspnet` 10.0.15, clearing the High
+  GHSA advisories against the 10.0.13/10.0.14 runtime bundled upstream. The
+  overlay now removes whatever shared-framework versions the Technitium
+  image ships instead of a hard-coded version folder.
+- The image applies the distro's OS security updates (`apt-get upgrade`)
+  on build, clearing fixable High findings in inherited packages.
 
 ## 2026.10.10.1
 - Added an optional read-only monitoring API listener on container port

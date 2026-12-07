@@ -129,7 +129,9 @@ def prepend_unreleased(text: str, lines: list[str]) -> str:
     if idx == -1:
         head, sep, rest = text.partition("\n\n")
         return head + sep + heading + "\n" + changelog_entry(lines) + "\n" + rest
-    insert_at = idx + len(heading) + 1
+    insert_at = idx + len(heading)
+    if text.startswith("\n", insert_at):
+        insert_at += 1
     return text[:insert_at] + changelog_entry(lines) + text[insert_at:]
 
 
