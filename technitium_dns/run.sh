@@ -166,9 +166,12 @@ EOF
 # itself instead. This dies with the container on stop/restart along with
 # everything else in it, which is fine: it is re-created on every start.
 (
+    # Rotate first, then daily: with sleep-first, a container restarted more
+    # often than every 24h (updates, host reboots) never rotated at all.
+    # logrotate's own state file keeps this to at most one rotation a day.
     while true; do
+        logrotate --state "${NGINX_LOG_DIR}/logrotate.state" /etc/logrotate.d/technitium-nginx-access || true
         sleep 86400
-        logrotate --state "${NGINX_LOG_DIR}/logrotate.state" /etc/logrotate.d/technitium-nginx-access
     done
 ) &
 
