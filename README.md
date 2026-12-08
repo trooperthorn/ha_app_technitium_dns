@@ -33,6 +33,9 @@ Then install "Technitium DNS Server" from the Local apps section.
   the option-change limitation, port 53 conflicts, backup/restore, and the
   optional read-only monitoring API port for Observe or other tools.
 - [SECURITY.md](SECURITY.md): vulnerability reporting for this repository.
+- [NOTICE.md](NOTICE.md): third-party code this repository adapts (the
+  Ingress proxy block in `technitium_dns/nginx.conf`) and the license
+  notice it requires.
 
 ## Status
 
