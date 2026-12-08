@@ -15,8 +15,10 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     # Technitium 15.x targets .NET 10; the runtime overlay must stay on the
-    # same major or the app fails to start (11.0.0 was merged and reverted,
-    # #20/#22). Patch/minor bumps within 10.0 are still offered.
+    # same major or the app fails to start (11.0.0 was merged and reverted in
+    # #20/#22, and merged again in #23 before this ignore landed). Patch/minor
+    # bumps within 10.0 are still offered. See the comment on the overlay
+    # FROM line in technitium_dns/Dockerfile.
     ignore:
       - dependency-name: "dotnet/aspnet"
         update-types: ["version-update:semver-major"]

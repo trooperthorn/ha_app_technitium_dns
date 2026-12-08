@@ -34,7 +34,19 @@
 # in 10.0.15"). technitium/dns-server:15.6.2 bundles 10.0.13 itself, so the
 # final stage below removes whatever shared framework versions the Technitium
 # image ships before copying this stage's in, rather than naming one version.
-FROM mcr.microsoft.com/dotnet/aspnet:11.0.0@sha256:ca396ece3f2a2e62c7a03f1d7d710b8bc7e8c9dea5597d091178d9f5bfca13f0 AS dotnet-runtime-patch
+#
+# 2026-12-08: this tag must stay on the .NET major version Technitium itself
+# targets (10 for Technitium 15.x). The overlay replaces the runtime outright,
+# and .NET only rolls forward across patch versions here, not majors: on the
+# 11.0.0 runtime the app fails to start ("framework_version=10.0.0 ...
+# found: 11.0.0"). 11.0.0 was merged and reverted twice (#20/#22, then #23).
+# .github/dependabot.yml ignores major updates of dotnet/aspnet so only 10.0.x
+# patch bumps are proposed. Move to a new major only when the pinned
+# Technitium release is itself built against it.
+# Digest (manifest list, read from mcr.microsoft.com 2026-12-08; the 10.0
+# floating tag resolves to the same digest):
+#   sha256:446dbac5f41166b69462c29c109999b5bfc893993c4fe112cfe4a25e953272c5
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.15@sha256:446dbac5f41166b69462c29c109999b5bfc893993c4fe112cfe4a25e953272c5 AS dotnet-runtime-patch
 
 FROM technitium/dns-server:15.6.2@sha256:eb48ac5c135f4ab936b536f74f853d53e15ab39ef37fdbc9598a089b90d9f245
 
