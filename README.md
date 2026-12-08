@@ -33,12 +33,31 @@ Then install "Technitium DNS Server" from the Local apps section.
   the option-change limitation, port 53 conflicts, backup/restore, and the
   optional read-only monitoring API port for Observe or other tools.
 - [SECURITY.md](SECURITY.md): vulnerability reporting for this repository.
-- [NOTICE.md](NOTICE.md): third-party code this repository adapts (the
-  Ingress proxy block in `technitium_dns/nginx.conf`) and the license
-  notice it requires.
+- [NOTICE.md](NOTICE.md): this project's copyright notice, the third-party
+  code it adapts (the Ingress proxy block in `technitium_dns/nginx.conf`)
+  with the license notice that code requires, and how Technitium DNS
+  Server itself is licensed.
 
 ## Status
 
 `stage: stable` (see `technitium_dns/config.yaml` and `docs/decisions.md`).
 Promoted from `experimental` on 2026-09-15 after a real installation ran it
 as the household DNS resolver and confirmed correct resolution.
+
+## Credits
+
+The Ingress reverse proxy in `technitium_dns/nginx.conf` is adapted from
+Jeppe Stærk's
+[addon-technitium-dns](https://github.com/staerk-ha-addons/addon-technitium-dns)
+(MIT License). Technitium DNS Server itself is not included in this
+repository: the app builds on the upstream `technitium/dns-server` image
+published by Technitium, and Technitium DNS Server is licensed by its
+authors under the GNU General Public License, version 3 or any later
+version. See [NOTICE.md](NOTICE.md).
+
+## License
+
+This project is licensed under the Apache License 2.0. See
+[LICENSE](LICENSE) and [NOTICE.md](NOTICE.md). Copies of both are kept in
+`technitium_dns/`, the folder Supervisor builds the app from, and the
+built image carries them under `/usr/share/doc/ha_app_technitium_dns/`.

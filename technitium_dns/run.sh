@@ -117,6 +117,13 @@ export DNS_SERVER_LOG_MAX_LOG_FILE_DAYS="$(config_value 'log_max_log_file_days' 
 # it in its iframe at all -- confirmed against a live install on 2026-09-15;
 # see docs/decisions.md, "Ingress panel blocked by Technitium's own
 # frame-blocking headers", and technitium_dns/nginx.conf for the fix.
+# The description of those headers follows a comment in
+# technitium-dns/rootfs/etc/s6-overlay/s6-rc.d/ingress/run of
+# staerk-ha-addons/addon-technitium-dns at upstream commit 1a0b0a8da677,
+# Copyright (c) 2025 Jeppe Stærk, used under the MIT License. Its full
+# notice is in technitium_dns/LICENSE.addon-technitium-dns and NOTICE.md.
+# The rest of this file was written for this repository and is Copyright
+# 2026 trooperthorn under the Apache License 2.0 (see LICENSE).
 export DNS_SERVER_WEB_SERVICE_ENABLE_HTTPS="false"
 export DNS_SERVER_WEB_SERVICE_HTTP_PORT="5381"
 export DNS_SERVER_WEB_SERVICE_LOCAL_ADDRESSES="127.0.0.1"

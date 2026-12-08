@@ -6,6 +6,15 @@
   MIT License), from which it was adapted, and the repository root gained
   `NOTICE.md` with that project's full MIT notice. Attribution only; the
   proxy behaves exactly as before.
+- This repository is now licensed under the Apache License 2.0 (Copyright
+  2026 trooperthorn); before this it carried no license at all. `LICENSE`
+  and `NOTICE.md` are kept at the repository root and inside
+  `technitium_dns/`, the staerk MIT notice is also kept beside the adapted
+  proxy config as `technitium_dns/LICENSE.addon-technitium-dns`, and the
+  image now copies all three into `/usr/share/doc/ha_app_technitium_dns/`
+  so a built image carries the notices too. `NOTICE.md` states that
+  Technitium DNS Server is not included in this repository and is licensed
+  by its authors under GPL-3.0-or-later. No runtime behavior changed.
 
 ## 2026.11.22.1
 - Technitium DNS Server 15.6.0 -> 15.6.2 (via 15.6.1), pinned by digest.

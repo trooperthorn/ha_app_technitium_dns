@@ -21,6 +21,16 @@ jobs:
           python-version: "3.14"
       - name: Shell syntax check
         run: bash -n technitium_dns/run.sh
+      # Supervisor builds from technitium_dns/ alone, so the license files
+      # there must stay identical to the root copies; see docs/decisions.md,
+      # "Apache License 2.0 for this repository's own code".
+      - name: License and notice copies in the app folder match the root
+        run: |
+          set -euo pipefail
+          cmp LICENSE technitium_dns/LICENSE
+          cmp NOTICE.md technitium_dns/NOTICE.md
+          test -s technitium_dns/LICENSE.addon-technitium-dns
+          grep -qF 'Copyright (c) 2025 Jeppe Stærk' technitium_dns/LICENSE.addon-technitium-dns
       - name: Validate YAML
         run: |
           pip install pyyaml
@@ -126,6 +136,14 @@ jobs:
           cat /tmp/dig.out || true
           docker logs technitium-smoke || true
           exit 1
+
+      - name: The image carries the license and notice files
+        run: |
+          set -euo pipefail
+          for f in LICENSE NOTICE.md LICENSE.addon-technitium-dns; do
+            docker exec technitium-smoke test -s "/usr/share/doc/ha_app_technitium_dns/${f}"
+            echo "/usr/share/doc/ha_app_technitium_dns/${f} present"
+          done
 
       - name: Show the generated first-run admin password line (proves run.sh ran end to end without bashio)
         run: docker logs technitium-smoke 2>&1 | grep -i "admin password" || true

@@ -89,6 +89,10 @@ RUN apt-get update \
 
 COPY nginx.conf /etc/nginx/nginx.conf
 COPY run.sh /run.sh
+# nginx.conf adapts MIT-licensed code, and the MIT License asks that its
+# notice travel with every copy, so the built image keeps that notice and
+# this project's Apache-2.0 LICENSE and NOTICE.md under /usr/share/doc.
+COPY LICENSE NOTICE.md LICENSE.addon-technitium-dns /usr/share/doc/ha_app_technitium_dns/
 RUN chmod a+x /run.sh
 
 # Port 5380 is now nginx (the Ingress reverse proxy), not Technitium
