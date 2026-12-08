@@ -256,7 +256,9 @@ Technitium on `127.0.0.1:5381` (moved off 5380 and bound to loopback only,
 see `run.sh`). `DNS_SERVER_WEB_SERVICE_REVERSE_PROXY_ADDRESSES` changed
 from the Ingress gateway's own address (`172.30.32.2`) to `127.0.0.1`,
 because nginx, not the Ingress gateway, is now what connects to Technitium
-directly.
+directly. The proxy block is adapted from that add-on's own code under its
+MIT License, not only modeled on it; see "Attribution for the Ingress
+proxy block adapted from staerk-ha-addons" below and `NOTICE.md`.
 
 That reference add-on runs full s6-overlay process supervision (a
 dedicated `ingress` service, restarted independently if it dies) and
@@ -667,3 +669,27 @@ device test, which has not been run, are in security.md under "Supervisor
 Revisit if the device test logs `Operation not permitted` from a call that
 is confirmed to need one of the four, or if Technitium's DHCP server is
 ever turned on in this app.
+
+## Attribution for the Ingress proxy block adapted from staerk-ha-addons (2026-12-07)
+
+A review found that the Ingress proxy in `technitium_dns/nginx.conf` (the
+`map $http_upgrade $connection_upgrade` block and the port 5380 `server`
+block, including the `location /` with its Content-Security-Policy string)
+is adapted from `staerk-ha-addons/addon-technitium-dns`, Copyright (c) 2025
+Jeppe Stærk, which is MIT licensed. The entry "Ingress panel blocked by
+Technitium's own frame-blocking headers" above credited that add-on as the
+reference used to diagnose the problem, but the directives themselves,
+including the CSP string, were carried over unchanged, and the MIT License
+only permits that when its copyright and permission notice are included
+with the copy.
+
+Fixed in two places. `technitium_dns/nginx.conf` carries an attribution
+comment above the adapted block naming the upstream repository, the two
+source files (`technitium-dns/rootfs/etc/s6-overlay/s6-rc.d/ingress/run`
+for the server block and `technitium-dns/rootfs/etc/nginx/nginx.conf` for
+the map), the upstream commit they were taken from, and what differs here.
+`NOTICE.md` at the repository root carries the full MIT notice copied
+verbatim from upstream's `LICENSE`, so the notice ships with every clone
+and every tagged tree Supervisor builds from, not only with the one file.
+The block's behavior is unchanged; this is attribution only. A license for
+this repository's own code is a separate, later decision.

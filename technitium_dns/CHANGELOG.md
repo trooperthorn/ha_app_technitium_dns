@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+- `nginx.conf` now credits its Ingress proxy block to
+  staerk-ha-addons/addon-technitium-dns (Copyright (c) 2025 Jeppe Stærk,
+  MIT License), from which it was adapted, and the repository root gained
+  `NOTICE.md` with that project's full MIT notice. Attribution only; the
+  proxy behaves exactly as before.
+
 ## 2026.11.22.1
 - Technitium DNS Server 15.6.0 -> 15.6.2 (via 15.6.1), pinned by digest.
 - .NET runtime overlay moved to `dotnet/aspnet` 10.0.15, clearing the High
