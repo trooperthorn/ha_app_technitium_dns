@@ -693,3 +693,40 @@ verbatim from upstream's `LICENSE`, so the notice ships with every clone
 and every tagged tree Supervisor builds from, not only with the one file.
 The block's behavior is unchanged; this is attribution only. A license for
 this repository's own code is a separate, later decision.
+
+## Apache License 2.0 for this repository's own code (2026-12-07)
+
+Sean's decision. Until now the repository had no license file, so nobody
+outside it had permission to reuse its own code, and the previous entry
+left that as a separate, later decision. The repository is now licensed
+under the Apache License 2.0, Copyright 2026 trooperthorn, the same license
+and notice layout as Sean's other Home Assistant repositories. Every
+human-authored commit on main is Sean's; the remaining commits come from
+Dependabot and this repository's own release automation, so no other
+contributor's consent was needed.
+
+`LICENSE` is the unmodified Apache 2.0 text. `NOTICE.md` carries the
+project copyright line, the staerk-ha-addons MIT notice kept verbatim for
+the adapted Ingress proxy (MIT code may sit inside an Apache-2.0 project
+as long as its notice is kept), and a statement that Technitium DNS Server
+is not in this repository and stays under its own GPL-3.0-or-later. The
+README gained Credits and License sections that point at both files.
+
+Both files are also copied into `technitium_dns/`, because that folder is
+what Supervisor builds the app from and the Dockerfile's build context, and
+the staerk notice sits beside the adapted file as
+`technitium_dns/LICENSE.addon-technitium-dns`. The Dockerfile copies all
+three into `/usr/share/doc/ha_app_technitium_dns/`, so an image built from
+this tree carries the MIT notice next to the derived `nginx.conf`, which
+the MIT License asks for. The Test workflow fails if the copies in
+`technitium_dns/` drift from the root files or if the built image lacks
+the notices.
+
+The Dockerfile does not gain an `org.opencontainers.image.licenses`
+label: the built image is mostly Technitium DNS Server (GPL-3.0-or-later),
+the .NET runtime and Ubuntu packages, so an Apache-2.0 label would
+misstate the image's licensing. Today Supervisor builds the image on each
+user's own system and no workflow publishes one. Revisit the GPL
+obligations (corresponding source for Technitium, third-party notices) if
+a prebuilt image is ever published through an `image:` key or a registry
+push.
