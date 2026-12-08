@@ -46,7 +46,7 @@
 # Digest (manifest list, read from mcr.microsoft.com 2026-12-08; the 10.0
 # floating tag resolves to the same digest):
 #   sha256:446dbac5f41166b69462c29c109999b5bfc893993c4fe112cfe4a25e953272c5
-FROM mcr.microsoft.com/dotnet/aspnet:10.0.15@sha256:446dbac5f41166b69462c29c109999b5bfc893993c4fe112cfe4a25e953272c5 AS dotnet-runtime-patch
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.16@sha256:e4f02c02f087efd118ac2d279306df7ef2c686945dd9e42e53a5666564830cd7 AS dotnet-runtime-patch
 
 FROM technitium/dns-server:15.6.2@sha256:eb48ac5c135f4ab936b536f74f853d53e15ab39ef37fdbc9598a089b90d9f245
 
