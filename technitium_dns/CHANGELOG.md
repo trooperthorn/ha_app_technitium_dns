@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2026.12.08.1
 - `nginx.conf` now credits its Ingress proxy block to
   staerk-ha-addons/addon-technitium-dns (Copyright (c) 2025 Jeppe Stærk,
   MIT License), from which it was adapted, and the repository root gained
