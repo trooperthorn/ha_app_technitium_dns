@@ -1,0 +1,18 @@
+# Grype ignore rules for the image scan in .github/workflows/security.yml.
+# Every entry is scoped to one package and one advisory and carries the date
+# and the reason; an entry with no reason is a lowered gate.
+ignore:
+  # 2026-12-14: Microsoft.Bcl.Cryptography 10.0.2 is flagged High for
+  # GHSA-jhxf-6qff-p2jg (CVE-2026-128145, a .NET denial of service, fixed in
+  # 10.0.16; advisory published 2026-12-10). The assembly ships inside the
+  # pinned upstream image technitium/dns-server:15.6.2, not in anything this
+  # Dockerfile installs: the runtime overlay already replaces the shared .NET
+  # frameworks with 10.0.16. v15.6.2 (2026-10-17) is still the newest
+  # Technitium release (checked that day), so there is nothing to bump to.
+  # Whether Technitium loads this copy at run time is not verified. Remove
+  # this entry at the next upstream Technitium release and let the scan
+  # decide again.
+  - vulnerability: GHSA-jhxf-6qff-p2jg
+    package:
+      name: Microsoft.Bcl.Cryptography
+      type: dotnet
