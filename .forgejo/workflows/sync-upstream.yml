@@ -1,0 +1,114 @@
+# Follows technitium/dns-server on Docker Hub; opens a PR when
+# a new stable tag (or a re-published digest on the current tag) appears.
+# See docs/operations.md.
+# Forgejo port of .github/workflows/sync-upstream.yml: release-bot pushes the branch and
+# opens the PR, and nothing merges it automatically.
+name: Sync upstream
+
+on:
+  schedule:
+    - cron: "23 8 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: sync-upstream-${{ github.repository }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: https://github.com/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: https://github.com/actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+
+      - name: Check for a new upstream tag or digest
+        id: sync
+        run: python scripts/sync_upstream.py
+
+      - name: Resolve the release-bot commit identity
+        if: steps.sync.outputs.changed == 'true'
+        id: bot
+        env:
+          BOT_TOKEN: ${{ secrets.RELEASE_BOT_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$BOT_TOKEN" ]; then
+            echo "::error::Configure the RELEASE_BOT_TOKEN secret (release-bot user, write:repository and read:user)."
+            exit 1
+          fi
+          curl -fsS -o bot.json -H "Authorization: token ${BOT_TOKEN}" "${GITHUB_API_URL}/user"
+          printf 'name=%s\n' "$(python3 -c 'import json; print(json.load(open("bot.json"))["login"])')" >> "$GITHUB_OUTPUT"
+          printf 'email=%s\n' "$(python3 -c 'import json; print(json.load(open("bot.json"))["email"])')" >> "$GITHUB_OUTPUT"
+          rm -f bot.json
+
+      - name: Push the sync branch
+        if: steps.sync.outputs.changed == 'true'
+        env:
+          BRANCH: automation/upstream-sync
+          BOT_EMAIL: ${{ steps.bot.outputs.email }}
+          BOT_NAME: ${{ steps.bot.outputs.name }}
+          TOKEN: ${{ secrets.RELEASE_BOT_TOKEN }}
+          SUMMARY: ${{ steps.sync.outputs.summary }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The token goes to git as an HTTP header through environment config:
+          # never in the remote URL, never written to .git/config.
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0="http.${GITHUB_SERVER_URL}/.extraheader"
+          export GIT_CONFIG_VALUE_0="Authorization: token $TOKEN"
+          REMOTE_SHA="$(git ls-remote --heads origin "refs/heads/$BRANCH" | awk '{print $1}')"
+          git switch --force-create "$BRANCH"
+          git config user.name "$BOT_NAME"
+          git config user.email "$BOT_EMAIL"
+          git add -- technitium_dns
+          git commit -m "Sync upstream Technitium DNS Server pin" -m "$SUMMARY"
+          if [ -z "$REMOTE_SHA" ]; then
+            git push --set-upstream origin "HEAD:refs/heads/$BRANCH"
+          else
+            git push --force-with-lease="refs/heads/$BRANCH:$REMOTE_SHA" origin "HEAD:refs/heads/$BRANCH"
+          fi
+
+      # No auto-merge here, unlike GitHub's copy. The image scan and smoke test that
+      # held back a bad update run only on GitHub, after the merge is mirrored.
+      - name: Create or refresh the sync PR
+        if: steps.sync.outputs.changed == 'true'
+        env:
+          BRANCH: automation/upstream-sync
+          BOT_TOKEN: ${{ secrets.RELEASE_BOT_TOKEN }}
+          SUMMARY: ${{ steps.sync.outputs.summary }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          API="${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}"
+          api() {
+            curl -fsS -H "Authorization: token ${BOT_TOKEN}" \
+              -H 'Content-Type: application/json' "$@"
+          }
+          export TITLE="Sync upstream Technitium DNS Server pin"
+          BODY="$(printf '%s\n\n%s\n\n%s' \
+            "Automated refresh of the technitium/dns-server image pin from Docker Hub." \
+            "$SUMMARY" \
+            "This PR does not merge itself: the image build, scan and smoke test run only on GitHub, after the merge. If the summary above flags a runtime-overlay review, resolve that by hand before merging.")"
+          export BODY
+          PR_NUMBER="$(api "$API/pulls?state=open&limit=50" | python3 -c \
+            'import json, os, sys; print(next((str(p["number"]) for p in json.load(sys.stdin) if p["head"]["ref"] == os.environ["BRANCH"] and p["base"]["ref"] == "main"), ""))')"
+          if [ -z "$PR_NUMBER" ]; then
+            api -X POST "$API/pulls" -o /dev/null -d "$(python3 -c \
+              'import json, os; e = os.environ; print(json.dumps({"head": e["BRANCH"], "base": "main", "title": e["TITLE"], "body": e["BODY"]}))')"
+          else
+            api -X PATCH "$API/pulls/$PR_NUMBER" -o /dev/null -d "$(python3 -c \
+              'import json, os; e = os.environ; print(json.dumps({"title": e["TITLE"], "body": e["BODY"]}))')"
+          fi

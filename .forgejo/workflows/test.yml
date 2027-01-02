@@ -1,0 +1,54 @@
+# Syntax, lint, and image build gate; release.yml calls it so the same checks gate every release.
+name: Test
+# Forgejo copy of .github/workflows/test.yml. These jobs run only on GitHub,
+# after each mirrored push: image-build (Docker image build); image-smoke-test (Docker image build).
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+# A new push to a pull request cancels its outdated run. Every other run gets its
+# own group. The name is literal because github.workflow names the caller when
+# release.yml reuses a workflow.
+concurrency:
+  group: test-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lint:
+    name: Syntax and lint (Python 3.14)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: https://github.com/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: https://github.com/actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - name: Shell syntax check
+        run: bash -n technitium_dns/run.sh
+      # Supervisor builds from technitium_dns/ alone, so the license files
+      # there must stay identical to the root copies; see docs/decisions.md,
+      # "Apache License 2.0 for this repository's own code".
+      - name: License and notice copies in the app folder match the root
+        run: |
+          set -euo pipefail
+          cmp LICENSE technitium_dns/LICENSE
+          cmp NOTICE.md technitium_dns/NOTICE.md
+          test -s technitium_dns/LICENSE.addon-technitium-dns
+          grep -qF 'Copyright (c) 2025 Jeppe Stærk' technitium_dns/LICENSE.addon-technitium-dns
+      - name: Validate YAML
+        run: |
+          pip install pyyaml
+          python -c "
+          import yaml
+          for f in ['technitium_dns/config.yaml', 'repository.yaml']:
+              with open(f, encoding='utf-8') as fh:
+                  yaml.safe_load(fh)
+              print(f, 'OK')
+          "
